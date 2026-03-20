@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Cubo Mágico 3x3 - Versão Perfeita</title>
+    <title>Cubo Mágico 3x3 - Com Cronômetro e Contador</title>
     <style>
         body {
             margin: 0;
@@ -39,6 +39,75 @@
             margin: 5px 0 0;
             font-size: 12px;
             opacity: 0.8;
+        }
+        
+        /* Painel de estatísticas */
+        .stats-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 12px 20px;
+            z-index: 100;
+            pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.2);
+            text-align: center;
+            min-width: 160px;
+        }
+        
+        .timer {
+            font-size: 32px;
+            font-weight: bold;
+            font-family: 'Monaco', 'Courier New', monospace;
+            color: #ffd966;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255,217,102,0.3);
+        }
+        
+        .timer-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .move-counter {
+            margin-top: 12px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .move-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #88ff88;
+            font-family: 'Monaco', 'Courier New', monospace;
+        }
+        
+        .move-label {
+            font-size: 10px;
+            color: #aaa;
+            letter-spacing: 1px;
+        }
+        
+        .stats-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.2);
+            margin: 10px 0;
+        }
+        
+        .best-time {
+            font-size: 12px;
+            color: #ffaa88;
+        }
+        
+        .best-time span {
+            font-size: 14px;
+            font-weight: bold;
+            font-family: monospace;
         }
         
         .controls-panel {
@@ -98,6 +167,11 @@
             border-color: #aaffaa;
         }
         
+        .controls-panel .timer-btn {
+            background: rgba(80,100,180,0.9);
+            border-color: #88aaff;
+        }
+        
         .section-title {
             color: #ffd966;
             font-size: 12px;
@@ -116,11 +190,17 @@
             .controls-panel button { padding: 6px 10px; font-size: 11px; min-width: 38px; }
             .info { font-size: 10px; top: 10px; left: 10px; }
             .section-title { font-size: 10px; }
+            .stats-panel { padding: 8px 15px; min-width: 130px; }
+            .timer { font-size: 24px; }
+            .move-number { font-size: 22px; }
         }
         
         @media (max-width: 600px) {
             .controls-panel button { padding: 5px 8px; font-size: 9px; min-width: 32px; }
             .controls-panel { gap: 5px; padding: 10px; }
+            .stats-panel { top: 10px; right: 10px; padding: 6px 12px; min-width: 110px; }
+            .timer { font-size: 20px; }
+            .move-number { font-size: 18px; }
         }
         
         .instruction {
@@ -137,11 +217,12 @@
             z-index: 100;
         }
         
+        /* Legenda de movimentos expandida */
         .legend {
             position: absolute;
-            top: 20px;
-            right: 20px;
-            background: rgba(0,0,0,0.75);
+            bottom: 120px;
+            left: 20px;
+            background: rgba(0,0,0,0.85);
             backdrop-filter: blur(10px);
             border-radius: 16px;
             padding: 12px 18px;
@@ -151,7 +232,7 @@
             z-index: 100;
             pointer-events: none;
             border: 1px solid rgba(255,255,255,0.2);
-            min-width: 160px;
+            min-width: 180px;
             text-align: left;
         }
         
@@ -162,28 +243,44 @@
             color: #ffd966;
         }
         
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px 12px;
+        }
+        
         .legend-item {
             display: flex;
             align-items: center;
-            gap: 10px;
-            margin-bottom: 6px;
+            gap: 8px;
         }
         
         .legend-color {
-            width: 20px;
-            height: 20px;
+            width: 18px;
+            height: 18px;
             border-radius: 4px;
+            box-shadow: 0 0 2px rgba(0,0,0,0.5);
         }
         
         .legend-move {
             font-weight: bold;
-            width: 35px;
+            width: 32px;
             color: #ffaa66;
+            font-size: 11px;
         }
         
         .legend-desc {
-            font-size: 10px;
+            font-size: 9px;
             opacity: 0.9;
+        }
+        
+        .legend-footer {
+            margin-top: 8px;
+            font-size: 8px;
+            text-align: center;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding-top: 6px;
+            color: #aaa;
         }
         
         @media (max-width: 700px) {
@@ -201,49 +298,91 @@
             color: #88ff88;
             pointer-events: none;
             font-family: monospace;
+            z-index: 100;
+        }
+        
+        .completion-badge {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #ffd966, #ffaa33);
+            color: #1a1a2e;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 24px;
+            font-family: monospace;
+            z-index: 200;
+            pointer-events: none;
+            animation: pulse 0.5s ease-out;
+            white-space: nowrap;
+            box-shadow: 0 0 30px rgba(255,200,0,0.5);
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+        
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
         }
     </style>
 </head>
 <body>
     <div class="info">
         <h1>🎨 CUBO MÁGICO 3x3</h1>
-        <p>Clique nos botões para girar as camadas • Monte como na vida real!</p>
+        <p>Monte o cubo • Cronômetro automático • Contador de movimentos</p>
+    </div>
+    
+    <div class="stats-panel">
+        <div class="timer-label">⏱️ TEMPO DE SOLUÇÃO</div>
+        <div class="timer" id="timerDisplay">00:00.00</div>
+        <div class="move-counter">
+            <div class="move-label">🔄 MOVIMENTOS REALIZADOS</div>
+            <div class="move-number" id="moveCount">0</div>
+        </div>
+        <div class="stats-divider"></div>
+        <div class="best-time" id="bestTimeDisplay">
+            🏆 MELHOR TEMPO: --
+        </div>
     </div>
     
     <div class="legend">
         <h3>📖 LEGENDA DOS MOVIMENTOS</h3>
-        <div class="legend-item">
-            <div class="legend-color" style="background: #ffffff;"></div>
-            <span class="legend-move">U / U'</span>
-            <span class="legend-desc">Cima (Up) ↻ / ↺</span>
+        <div class="legend-grid">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ffffff;"></div>
+                <span class="legend-move">U / U'</span>
+                <span class="legend-desc">Cima</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ffdd44;"></div>
+                <span class="legend-move">D / D'</span>
+                <span class="legend-desc">Baixo</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #44ff44;"></div>
+                <span class="legend-move">F / F'</span>
+                <span class="legend-desc">Frente</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4444ff;"></div>
+                <span class="legend-move">B / B'</span>
+                <span class="legend-desc">Trás</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ff4444;"></div>
+                <span class="legend-move">R / R'</span>
+                <span class="legend-desc">Direita</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ffaa33;"></div>
+                <span class="legend-move">L / L'</span>
+                <span class="legend-desc">Esquerda</span>
+            </div>
         </div>
-        <div class="legend-item">
-            <div class="legend-color" style="background: #ffdd44;"></div>
-            <span class="legend-move">D / D'</span>
-            <span class="legend-desc">Baixo (Down) ↻ / ↺</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color" style="background: #44ff44;"></div>
-            <span class="legend-move">F / F'</span>
-            <span class="legend-desc">Frente (Front) ↻ / ↺</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color" style="background: #4444ff;"></div>
-            <span class="legend-move">B / B'</span>
-            <span class="legend-desc">Trás (Back) ↻ / ↺</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color" style="background: #ff4444;"></div>
-            <span class="legend-move">R / R'</span>
-            <span class="legend-desc">Direita (Right) ↻ / ↺</span>
-        </div>
-        <div class="legend-item">
-            <div class="legend-color" style="background: #ffaa33;"></div>
-            <span class="legend-move">L / L'</span>
-            <span class="legend-desc">Esquerda (Left) ↻ / ↺</span>
-        </div>
-        <div style="margin-top: 8px; font-size: 9px; text-align: center; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 6px;">
-            ↻ = Horário | ↺ = Anti-horário
+        <div class="legend-footer">
+            ↻ Horário | ↺ Anti-horário
         </div>
     </div>
     
@@ -275,12 +414,13 @@
         </div>
         <button id="scramble" class="scramble-btn">🔀 EMBARALHAR</button>
         <button id="reset" class="reset-btn">⟳ RESETAR</button>
+        <button id="resetTimer" class="timer-btn">⏱️ ZERAR TIMER</button>
     </div>
     <div class="instruction">
-        🖱️ Arraste o mouse para rotacionar a visualização
+        🖱️ Arraste para rotacionar a visualização
     </div>
-    <div class="status">
-        ✅ Sistema de rotação funcionando perfeitamente
+    <div class="status" id="statusMsg">
+        ✅ Pronto! Comece a resolver
     </div>
 
     <script type="importmap">
@@ -300,19 +440,16 @@
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x0a0a1a);
         
-        // --- Câmera ---
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
         camera.position.set(4.5, 3.5, 5.5);
         camera.lookAt(0, 0, 0);
         
-        // --- Renderer ---
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(window.devicePixelRatio);
         renderer.shadowMap.enabled = true;
         document.body.appendChild(renderer.domElement);
         
-        // --- Controles de câmera ---
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
@@ -325,104 +462,55 @@
         // --- Iluminação ---
         const ambientLight = new THREE.AmbientLight(0x404060, 0.7);
         scene.add(ambientLight);
-        
         const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
         mainLight.position.set(3, 5, 2);
         mainLight.castShadow = true;
         scene.add(mainLight);
-        
         const fillLight = new THREE.PointLight(0x88aaff, 0.5);
         fillLight.position.set(2, 1, 3);
         scene.add(fillLight);
-        
         const backLight = new THREE.PointLight(0xffaa66, 0.4);
         backLight.position.set(-2, 1, -3);
         scene.add(backLight);
-        
         const rimLight = new THREE.PointLight(0xffaa88, 0.3);
         rimLight.position.set(0, -2, 2);
         scene.add(rimLight);
         
-        // Grid decorativo
         const gridHelper = new THREE.GridHelper(8, 20, 0x88aaff, 0x335588);
         gridHelper.position.y = -2.2;
         gridHelper.material.transparent = true;
         gridHelper.material.opacity = 0.2;
         scene.add(gridHelper);
         
-        // --- CORES DO CUBO MÁGICO ---
+        // --- CORES DO CUBO ---
         const faceColors = {
-            'U': 0xffffff,   // branco - cima
-            'D': 0xffdd44,   // amarelo - baixo
-            'F': 0x44ff44,   // verde - frente
-            'B': 0x4444ff,   // azul - trás
-            'R': 0xff4444,   // vermelho - direita
-            'L': 0xffaa33    // laranja - esquerda
+            'U': 0xffffff,
+            'D': 0xffdd44,
+            'F': 0x44ff44,
+            'B': 0x4444ff,
+            'R': 0xff4444,
+            'L': 0xffaa33
         };
         
-        // Tamanho dos cubos
         const size = 0.96;
         const gap = 1.0;
-        
-        // Armazenar todos os mini-cubos
         const pieces = [];
         
-        // Função para criar um mini-cubo com cores nas faces corretas
         function createPiece(x, y, z) {
-            // Criar os 6 materiais (right, left, up, down, front, back)
+            const blackMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4, metalness: 0.05 });
             const materials = [];
             
-            // Material padrão preto para faces internas
-            const blackMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4, metalness: 0.05 });
-            
-            // Direita (x = 1)
-            if (x === 1) {
-                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['R'], roughness: 0.2, metalness: 0.02 }));
-            } else {
-                materials.push(blackMat);
-            }
-            
-            // Esquerda (x = -1)
-            if (x === -1) {
-                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['L'], roughness: 0.2, metalness: 0.02 }));
-            } else {
-                materials.push(blackMat);
-            }
-            
-            // Cima (y = 1)
-            if (y === 1) {
-                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['U'], roughness: 0.2, metalness: 0.02 }));
-            } else {
-                materials.push(blackMat);
-            }
-            
-            // Baixo (y = -1)
-            if (y === -1) {
-                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['D'], roughness: 0.2, metalness: 0.02 }));
-            } else {
-                materials.push(blackMat);
-            }
-            
-            // Frente (z = 1)
-            if (z === 1) {
-                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['F'], roughness: 0.2, metalness: 0.02 }));
-            } else {
-                materials.push(blackMat);
-            }
-            
-            // Trás (z = -1)
-            if (z === -1) {
-                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['B'], roughness: 0.2, metalness: 0.02 }));
-            } else {
-                materials.push(blackMat);
-            }
+            materials.push(x === 1 ? new THREE.MeshStandardMaterial({ color: faceColors['R'], roughness: 0.2, metalness: 0.02 }) : blackMat);
+            materials.push(x === -1 ? new THREE.MeshStandardMaterial({ color: faceColors['L'], roughness: 0.2, metalness: 0.02 }) : blackMat);
+            materials.push(y === 1 ? new THREE.MeshStandardMaterial({ color: faceColors['U'], roughness: 0.2, metalness: 0.02 }) : blackMat);
+            materials.push(y === -1 ? new THREE.MeshStandardMaterial({ color: faceColors['D'], roughness: 0.2, metalness: 0.02 }) : blackMat);
+            materials.push(z === 1 ? new THREE.MeshStandardMaterial({ color: faceColors['F'], roughness: 0.2, metalness: 0.02 }) : blackMat);
+            materials.push(z === -1 ? new THREE.MeshStandardMaterial({ color: faceColors['B'], roughness: 0.2, metalness: 0.02 }) : blackMat);
             
             const geometry = new THREE.BoxGeometry(size, size, size);
             const mesh = new THREE.Mesh(geometry, materials);
             mesh.position.set(x * gap, y * gap, z * gap);
             mesh.castShadow = true;
-            mesh.receiveShadow = false;
-            
             return {
                 mesh: mesh,
                 originalPos: new THREE.Vector3(x, y, z),
@@ -430,7 +518,6 @@
             };
         }
         
-        // Criar todas as 27 peças
         for (let x = -1; x <= 1; x++) {
             for (let y = -1; y <= 1; y++) {
                 for (let z = -1; z <= 1; z++) {
@@ -441,11 +528,10 @@
             }
         }
         
-        // --- SISTEMA DE ROTAÇÃO CORRIGIDO ---
+        // --- Sistema de rotação ---
         let isAnimating = false;
         let animationQueue = [];
         
-        // Função para obter peças de uma camada específica
         function getPiecesInLayer(axis, layerValue) {
             return pieces.filter(piece => {
                 if (axis === 'x') return Math.abs(piece.currentPos.x - layerValue) < 0.1;
@@ -455,23 +541,16 @@
             });
         }
         
-        // Função para rotacionar um ponto 3D em torno de um eixo
         function rotatePoint(point, axis, angleRad) {
             const x = point.x, y = point.y, z = point.z;
             const cos = Math.cos(angleRad);
             const sin = Math.sin(angleRad);
-            
-            if (axis === 'x') {
-                return new THREE.Vector3(x, y * cos - z * sin, y * sin + z * cos);
-            } else if (axis === 'y') {
-                return new THREE.Vector3(x * cos + z * sin, y, -x * sin + z * cos);
-            } else if (axis === 'z') {
-                return new THREE.Vector3(x * cos - y * sin, x * sin + y * cos, z);
-            }
+            if (axis === 'x') return new THREE.Vector3(x, y * cos - z * sin, y * sin + z * cos);
+            if (axis === 'y') return new THREE.Vector3(x * cos + z * sin, y, -x * sin + z * cos);
+            if (axis === 'z') return new THREE.Vector3(x * cos - y * sin, x * sin + y * cos, z);
             return point.clone();
         }
         
-        // Função para rotacionar uma camada
         function rotateLayer(axis, layerValue, angleRad) {
             if (isAnimating) {
                 animationQueue.push({ axis, layerValue, angleRad });
@@ -483,15 +562,9 @@
             
             isAnimating = true;
             
-            // Salvar estados iniciais
             const startPositions = piecesToRotate.map(p => p.currentPos.clone());
             const startQuaternions = piecesToRotate.map(p => p.mesh.quaternion.clone());
-            const startRotations = piecesToRotate.map(p => p.mesh.rotation.clone());
-            
-            // Calcular posições finais após rotação
             const endPositions = startPositions.map(pos => rotatePoint(pos, axis, angleRad));
-            
-            // Calcular rotações finais (cada peça também gira individualmente)
             const endQuaternions = startQuaternions.map(q => {
                 const euler = new THREE.Euler();
                 if (axis === 'x') euler.set(angleRad, 0, 0);
@@ -507,50 +580,36 @@
             function animateRotation(now) {
                 const elapsed = now - startTime;
                 let t = Math.min(1, elapsed / duration);
-                // Easing quadrático para movimento suave
                 const easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
                 
-                // Interpolar posições e rotações
                 piecesToRotate.forEach((piece, idx) => {
-                    const startPos = startPositions[idx];
-                    const endPos = endPositions[idx];
-                    const newPos = startPos.clone().lerp(endPos, easeT);
+                    const newPos = startPositions[idx].clone().lerp(endPositions[idx], easeT);
                     piece.mesh.position.copy(newPos);
-                    
-                    const startQuat = startQuaternions[idx];
-                    const endQuat = endQuaternions[idx];
-                    piece.mesh.quaternion.copy(startQuat.clone().slerp(endQuat, easeT));
+                    piece.mesh.quaternion.copy(startQuaternions[idx].clone().slerp(endQuaternions[idx], easeT));
                 });
                 
                 if (t < 1) {
                     requestAnimationFrame(animateRotation);
                 } else {
-                    // Finalizar: definir posições e rotações exatas
                     piecesToRotate.forEach((piece, idx) => {
                         piece.mesh.position.copy(endPositions[idx]);
                         piece.mesh.quaternion.copy(endQuaternions[idx]);
                         piece.currentPos.copy(endPositions[idx]);
-                        // Arredondar para evitar erros de ponto flutuante
                         piece.currentPos.x = Math.round(piece.currentPos.x * 10) / 10;
                         piece.currentPos.y = Math.round(piece.currentPos.y * 10) / 10;
                         piece.currentPos.z = Math.round(piece.currentPos.z * 10) / 10;
                     });
-                    
                     isAnimating = false;
-                    
-                    // Processar próximo movimento
                     if (animationQueue.length > 0) {
                         const next = animationQueue.shift();
                         rotateLayer(next.axis, next.layerValue, next.angleRad);
                     }
                 }
             }
-            
             requestAnimationFrame(animateRotation);
         }
         
-        // Definição dos movimentos (ângulos positivos = horário)
-        // U: cima (y=1) - horário visto de cima
+        // --- Movimentos ---
         const moves = {
             'U': () => rotateLayer('y', 1, -Math.PI / 2),
             'U\'': () => rotateLayer('y', 1, Math.PI / 2),
@@ -566,7 +625,137 @@
             'B\'': () => rotateLayer('z', -1, -Math.PI / 2)
         };
         
-        // Função para embaralhar
+        // --- Cronômetro e Contador ---
+        let timerRunning = false;
+        let startTime = 0;
+        let currentTime = 0;
+        let moveCount = 0;
+        let bestTime = localStorage.getItem('rubikBestTime') ? parseFloat(localStorage.getItem('rubikBestTime')) : Infinity;
+        
+        const timerDisplay = document.getElementById('timerDisplay');
+        const moveCountDisplay = document.getElementById('moveCount');
+        const bestTimeDisplay = document.getElementById('bestTimeDisplay');
+        const statusMsg = document.getElementById('statusMsg');
+        
+        function updateTimerDisplay() {
+            const seconds = currentTime / 1000;
+            const minutes = Math.floor(seconds / 60);
+            const secs = (seconds % 60).toFixed(2);
+            timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(5, '0')}`;
+        }
+        
+        function updateMoveDisplay() {
+            moveCountDisplay.textContent = moveCount;
+        }
+        
+        function updateBestTimeDisplay() {
+            if (bestTime === Infinity) {
+                bestTimeDisplay.innerHTML = '🏆 MELHOR TEMPO: --';
+            } else {
+                const bestSecs = bestTime / 1000;
+                const bestMins = Math.floor(bestSecs / 60);
+                const bestSecsF = (bestSecs % 60).toFixed(2);
+                bestTimeDisplay.innerHTML = `🏆 MELHOR TEMPO: ${bestMins.toString().padStart(2, '0')}:${bestSecsF.toString().padStart(5, '0')}`;
+            }
+        }
+        
+        function startTimer() {
+            if (!timerRunning) {
+                timerRunning = true;
+                startTime = performance.now() - currentTime;
+                function tick() {
+                    if (timerRunning) {
+                        currentTime = performance.now() - startTime;
+                        updateTimerDisplay();
+                        requestAnimationFrame(tick);
+                    }
+                }
+                requestAnimationFrame(tick);
+            }
+        }
+        
+        function stopTimer() {
+            timerRunning = false;
+        }
+        
+        function resetTimer() {
+            timerRunning = false;
+            currentTime = 0;
+            updateTimerDisplay();
+            statusMsg.textContent = '⏱️ Timer zerado! Próxima tentativa';
+            setTimeout(() => {
+                if (statusMsg.textContent === '⏱️ Timer zerado! Próxima tentativa') {
+                    statusMsg.textContent = '✅ Pronto! Comece a resolver';
+                }
+            }, 2000);
+        }
+        
+        function incrementMove() {
+            moveCount++;
+            updateMoveDisplay();
+            if (!timerRunning && moveCount > 0) {
+                startTimer();
+            }
+        }
+        
+        function resetMoveCounter() {
+            moveCount = 0;
+            updateMoveDisplay();
+        }
+        
+        function checkCompletion() {
+            // Verifica se todas as peças estão na posição original
+            const isSolved = pieces.every(piece => {
+                return piece.currentPos.x === piece.originalPos.x &&
+                       piece.currentPos.y === piece.originalPos.y &&
+                       piece.currentPos.z === piece.originalPos.z &&
+                       piece.mesh.quaternion.x === 0 &&
+                       piece.mesh.quaternion.y === 0 &&
+                       piece.mesh.quaternion.z === 0;
+            });
+            
+            if (isSolved && moveCount > 0) {
+                stopTimer();
+                const finalTime = currentTime;
+                
+                // Mostrar badge de conclusão
+                const badge = document.createElement('div');
+                badge.className = 'completion-badge';
+                badge.textContent = '🎉 RESOLVIDO! 🎉';
+                document.body.appendChild(badge);
+                setTimeout(() => badge.remove(), 2000);
+                
+                statusMsg.innerHTML = '🎉 PARABÉNS! CUBO RESOLVIDO! 🎉';
+                setTimeout(() => {
+                    if (statusMsg.innerHTML === '🎉 PARABÉNS! CUBO RESOLVIDO! 🎉') {
+                        statusMsg.innerHTML = '✅ Cubo resolvido com sucesso!';
+                    }
+                }, 3000);
+                
+                // Atualizar melhor tempo
+                if (finalTime < bestTime && finalTime > 100) {
+                    bestTime = finalTime;
+                    localStorage.setItem('rubikBestTime', bestTime);
+                    updateBestTimeDisplay();
+                    statusMsg.innerHTML = '🏆 NOVO RECORDE! 🏆';
+                    setTimeout(() => {
+                        if (statusMsg.innerHTML === '🏆 NOVO RECORDE! 🏆') {
+                            statusMsg.innerHTML = '✅ Pronto! Continue praticando';
+                        }
+                    }, 2500);
+                }
+            }
+        }
+        
+        // Wrapper para movimentos com contagem e verificação
+        function executeMove(moveName) {
+            if (isAnimating) return;
+            moves[moveName]();
+            incrementMove();
+            // Verificar resolução após um pequeno delay para a animação terminar
+            setTimeout(() => checkCompletion(), 200);
+        }
+        
         function scramble() {
             if (isAnimating) return;
             const moveList = ['U', 'U\'', 'D', 'D\'', 'L', 'L\'', 'R', 'R\'', 'F', 'F\'', 'B', 'B\''];
@@ -584,58 +773,78 @@
                 setTimeout(() => {
                     if (!isAnimating) {
                         moves[move]();
+                        incrementMove();
+                        setTimeout(() => checkCompletion(), 200);
                     }
                 }, delay);
                 delay += 65;
             });
         }
         
-        // Função para resetar o cubo
         function resetCube() {
             if (isAnimating) return;
-            
             pieces.forEach(piece => {
                 piece.mesh.position.copy(piece.originalPos);
                 piece.mesh.rotation.set(0, 0, 0);
                 piece.mesh.quaternion.set(0, 0, 0, 1);
                 piece.currentPos.copy(piece.originalPos);
             });
+            resetMoveCounter();
+            stopTimer();
+            currentTime = 0;
+            updateTimerDisplay();
+            statusMsg.innerHTML = '🔄 Cubo resetado! Timer zerado';
+            setTimeout(() => {
+                if (statusMsg.innerHTML === '🔄 Cubo resetado! Timer zerado') {
+                    statusMsg.innerHTML = '✅ Pronto! Comece a resolver';
+                }
+            }, 2000);
         }
         
-        // --- EVENTOS DOS BOTÕES ---
-        document.getElementById('U').addEventListener('click', () => moves['U']());
-        document.getElementById('U\'').addEventListener('click', () => moves['U\'']());
-        document.getElementById('D').addEventListener('click', () => moves['D']());
-        document.getElementById('D\'').addEventListener('click', () => moves['D\'']());
-        document.getElementById('L').addEventListener('click', () => moves['L']());
-        document.getElementById('L\'').addEventListener('click', () => moves['L\'']());
-        document.getElementById('R').addEventListener('click', () => moves['R']());
-        document.getElementById('R\'').addEventListener('click', () => moves['R\'']());
-        document.getElementById('F').addEventListener('click', () => moves['F']());
-        document.getElementById('F\'').addEventListener('click', () => moves['F\'']());
-        document.getElementById('B').addEventListener('click', () => moves['B']());
-        document.getElementById('B\'').addEventListener('click', () => moves['B\'']());
-        document.getElementById('scramble').addEventListener('click', () => scramble());
-        document.getElementById('reset').addEventListener('click', () => resetCube());
+        function fullReset() {
+            resetCube();
+            resetTimer();
+        }
         
-        // --- ANIMAÇÃO ---
+        // Bind dos botões
+        document.getElementById('U').addEventListener('click', () => executeMove('U'));
+        document.getElementById('U\'').addEventListener('click', () => executeMove('U\''));
+        document.getElementById('D').addEventListener('click', () => executeMove('D'));
+        document.getElementById('D\'').addEventListener('click', () => executeMove('D\''));
+        document.getElementById('L').addEventListener('click', () => executeMove('L'));
+        document.getElementById('L\'').addEventListener('click', () => executeMove('L\''));
+        document.getElementById('R').addEventListener('click', () => executeMove('R'));
+        document.getElementById('R\'').addEventListener('click', () => executeMove('R\''));
+        document.getElementById('F').addEventListener('click', () => executeMove('F'));
+        document.getElementById('F\'').addEventListener('click', () => executeMove('F\''));
+        document.getElementById('B').addEventListener('click', () => executeMove('B'));
+        document.getElementById('B\'').addEventListener('click', () => executeMove('B\''));
+        document.getElementById('scramble').addEventListener('click', () => scramble());
+        document.getElementById('reset').addEventListener('click', () => fullReset());
+        document.getElementById('resetTimer').addEventListener('click', () => {
+            if (!isAnimating) {
+                resetTimer();
+                resetMoveCounter();
+            }
+        });
+        
+        updateBestTimeDisplay();
+        
+        // --- Animação ---
         function animate() {
             requestAnimationFrame(animate);
             controls.update();
             renderer.render(scene, camera);
         }
-        
         animate();
         
-        // Responsividade
-        window.addEventListener('resize', onWindowResize);
-        function onWindowResize() {
+        window.addEventListener('resize', () => {
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
-        }
+        });
         
-        console.log('Cubo Mágico carregado - Sistema de rotação completamente reformulado e corrigido!');
+        console.log('Cubo Mágico carregado - Com cronômetro e contador de movimentos!');
     </script>
 </body>
 </html>
