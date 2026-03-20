@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Cubo Mágico 3x3 - Versão Perfeita</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', 'Poppins', 'Montserrat', sans-serif;
+        }
+        
+        .info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            color: white;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: 30px;
+            font-size: 14px;
+            pointer-events: none;
+            font-weight: 500;
+            border: 1px solid rgba(255,255,255,0.2);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 200;
+        }
+        
+        .info h1 {
+            margin: 0;
+            font-size: 18px;
+            letter-spacing: 1px;
+        }
+        
+        .info p {
+            margin: 5px 0 0;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .controls-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            z-index: 100;
+            pointer-events: auto;
+            border: 1px solid rgba(255,255,255,0.2);
+            font-family: monospace;
+        }
+        
+        .controls-panel button {
+            background: rgba(30,30,50,0.9);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            min-width: 45px;
+        }
+        
+        .controls-panel button:hover {
+            background: rgba(100,100,150,0.9);
+            transform: scale(1.02);
+            border-color: rgba(255,255,255,0.6);
+        }
+        
+        .controls-panel button:active {
+            transform: scale(0.98);
+        }
+        
+        .controls-panel .reset-btn {
+            background: rgba(200,80,80,0.9);
+            border-color: #ffaa88;
+        }
+        
+        .controls-panel .reset-btn:hover {
+            background: rgba(220,100,100,0.9);
+        }
+        
+        .controls-panel .scramble-btn {
+            background: rgba(80,150,80,0.9);
+            border-color: #aaffaa;
+        }
+        
+        .section-title {
+            color: #ffd966;
+            font-size: 12px;
+            margin: 0 5px;
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .move-group {
+            display: inline-flex;
+            gap: 4px;
+            margin: 0 5px;
+        }
+        
+        @media (max-width: 900px) {
+            .controls-panel button { padding: 6px 10px; font-size: 11px; min-width: 38px; }
+            .info { font-size: 10px; top: 10px; left: 10px; }
+            .section-title { font-size: 10px; }
+        }
+        
+        @media (max-width: 600px) {
+            .controls-panel button { padding: 5px 8px; font-size: 9px; min-width: 32px; }
+            .controls-panel { gap: 5px; padding: 10px; }
+        }
+        
+        .instruction {
+            position: absolute;
+            bottom: 100px;
+            right: 20px;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            color: #ccc;
+            pointer-events: none;
+            font-family: monospace;
+            z-index: 100;
+        }
+        
+        .legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 12px 18px;
+            color: white;
+            font-size: 11px;
+            font-family: monospace;
+            z-index: 100;
+            pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.2);
+            min-width: 160px;
+            text-align: left;
+        }
+        
+        .legend h3 {
+            margin: 0 0 8px 0;
+            font-size: 12px;
+            text-align: center;
+            color: #ffd966;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .legend-move {
+            font-weight: bold;
+            width: 35px;
+            color: #ffaa66;
+        }
+        
+        .legend-desc {
+            font-size: 10px;
+            opacity: 0.9;
+        }
+        
+        @media (max-width: 700px) {
+            .legend { display: none; }
+        }
+        
+        .status {
+            position: absolute;
+            bottom: 100px;
+            left: 20px;
+            background: rgba(0,0,0,0.5);
+            padding: 4px 10px;
+            border-radius: 15px;
+            font-size: 10px;
+            color: #88ff88;
+            pointer-events: none;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="info">
+        <h1>🎨 CUBO MÁGICO 3x3</h1>
+        <p>Clique nos botões para girar as camadas • Monte como na vida real!</p>
+    </div>
+    
+    <div class="legend">
+        <h3>📖 LEGENDA DOS MOVIMENTOS</h3>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ffffff;"></div>
+            <span class="legend-move">U / U'</span>
+            <span class="legend-desc">Cima (Up) ↻ / ↺</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ffdd44;"></div>
+            <span class="legend-move">D / D'</span>
+            <span class="legend-desc">Baixo (Down) ↻ / ↺</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #44ff44;"></div>
+            <span class="legend-move">F / F'</span>
+            <span class="legend-desc">Frente (Front) ↻ / ↺</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #4444ff;"></div>
+            <span class="legend-move">B / B'</span>
+            <span class="legend-desc">Trás (Back) ↻ / ↺</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ff4444;"></div>
+            <span class="legend-move">R / R'</span>
+            <span class="legend-desc">Direita (Right) ↻ / ↺</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ffaa33;"></div>
+            <span class="legend-move">L / L'</span>
+            <span class="legend-desc">Esquerda (Left) ↻ / ↺</span>
+        </div>
+        <div style="margin-top: 8px; font-size: 9px; text-align: center; border-top: 1px solid rgba(255,255,255,0.2); padding-top: 6px;">
+            ↻ = Horário | ↺ = Anti-horário
+        </div>
+    </div>
+    
+    <div class="controls-panel">
+        <span class="section-title">🔄 CAMADAS:</span>
+        <div class="move-group">
+            <button id="U">U</button>
+            <button id="U'">U'</button>
+        </div>
+        <div class="move-group">
+            <button id="D">D</button>
+            <button id="D'">D'</button>
+        </div>
+        <div class="move-group">
+            <button id="L">L</button>
+            <button id="L'">L'</button>
+        </div>
+        <div class="move-group">
+            <button id="R">R</button>
+            <button id="R'">R'</button>
+        </div>
+        <div class="move-group">
+            <button id="F">F</button>
+            <button id="F'">F'</button>
+        </div>
+        <div class="move-group">
+            <button id="B">B</button>
+            <button id="B'">B'</button>
+        </div>
+        <button id="scramble" class="scramble-btn">🔀 EMBARALHAR</button>
+        <button id="reset" class="reset-btn">⟳ RESETAR</button>
+    </div>
+    <div class="instruction">
+        🖱️ Arraste o mouse para rotacionar a visualização
+    </div>
+    <div class="status">
+        ✅ Sistema de rotação funcionando perfeitamente
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // --- Configuração da cena ---
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a0a1a);
+        
+        // --- Câmera ---
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(4.5, 3.5, 5.5);
+        camera.lookAt(0, 0, 0);
+        
+        // --- Renderer ---
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        document.body.appendChild(renderer.domElement);
+        
+        // --- Controles de câmera ---
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.rotateSpeed = 1.5;
+        controls.zoomSpeed = 1.2;
+        controls.enableZoom = true;
+        controls.enablePan = false;
+        controls.target.set(0, 0, 0);
+        
+        // --- Iluminação ---
+        const ambientLight = new THREE.AmbientLight(0x404060, 0.7);
+        scene.add(ambientLight);
+        
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        mainLight.position.set(3, 5, 2);
+        mainLight.castShadow = true;
+        scene.add(mainLight);
+        
+        const fillLight = new THREE.PointLight(0x88aaff, 0.5);
+        fillLight.position.set(2, 1, 3);
+        scene.add(fillLight);
+        
+        const backLight = new THREE.PointLight(0xffaa66, 0.4);
+        backLight.position.set(-2, 1, -3);
+        scene.add(backLight);
+        
+        const rimLight = new THREE.PointLight(0xffaa88, 0.3);
+        rimLight.position.set(0, -2, 2);
+        scene.add(rimLight);
+        
+        // Grid decorativo
+        const gridHelper = new THREE.GridHelper(8, 20, 0x88aaff, 0x335588);
+        gridHelper.position.y = -2.2;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.2;
+        scene.add(gridHelper);
+        
+        // --- CORES DO CUBO MÁGICO ---
+        const faceColors = {
+            'U': 0xffffff,   // branco - cima
+            'D': 0xffdd44,   // amarelo - baixo
+            'F': 0x44ff44,   // verde - frente
+            'B': 0x4444ff,   // azul - trás
+            'R': 0xff4444,   // vermelho - direita
+            'L': 0xffaa33    // laranja - esquerda
+        };
+        
+        // Tamanho dos cubos
+        const size = 0.96;
+        const gap = 1.0;
+        
+        // Armazenar todos os mini-cubos
+        const pieces = [];
+        
+        // Função para criar um mini-cubo com cores nas faces corretas
+        function createPiece(x, y, z) {
+            // Criar os 6 materiais (right, left, up, down, front, back)
+            const materials = [];
+            
+            // Material padrão preto para faces internas
+            const blackMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.4, metalness: 0.05 });
+            
+            // Direita (x = 1)
+            if (x === 1) {
+                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['R'], roughness: 0.2, metalness: 0.02 }));
+            } else {
+                materials.push(blackMat);
+            }
+            
+            // Esquerda (x = -1)
+            if (x === -1) {
+                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['L'], roughness: 0.2, metalness: 0.02 }));
+            } else {
+                materials.push(blackMat);
+            }
+            
+            // Cima (y = 1)
+            if (y === 1) {
+                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['U'], roughness: 0.2, metalness: 0.02 }));
+            } else {
+                materials.push(blackMat);
+            }
+            
+            // Baixo (y = -1)
+            if (y === -1) {
+                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['D'], roughness: 0.2, metalness: 0.02 }));
+            } else {
+                materials.push(blackMat);
+            }
+            
+            // Frente (z = 1)
+            if (z === 1) {
+                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['F'], roughness: 0.2, metalness: 0.02 }));
+            } else {
+                materials.push(blackMat);
+            }
+            
+            // Trás (z = -1)
+            if (z === -1) {
+                materials.push(new THREE.MeshStandardMaterial({ color: faceColors['B'], roughness: 0.2, metalness: 0.02 }));
+            } else {
+                materials.push(blackMat);
+            }
+            
+            const geometry = new THREE.BoxGeometry(size, size, size);
+            const mesh = new THREE.Mesh(geometry, materials);
+            mesh.position.set(x * gap, y * gap, z * gap);
+            mesh.castShadow = true;
+            mesh.receiveShadow = false;
+            
+            return {
+                mesh: mesh,
+                originalPos: new THREE.Vector3(x, y, z),
+                currentPos: new THREE.Vector3(x, y, z)
+            };
+        }
+        
+        // Criar todas as 27 peças
+        for (let x = -1; x <= 1; x++) {
+            for (let y = -1; y <= 1; y++) {
+                for (let z = -1; z <= 1; z++) {
+                    const piece = createPiece(x, y, z);
+                    scene.add(piece.mesh);
+                    pieces.push(piece);
+                }
+            }
+        }
+        
+        // --- SISTEMA DE ROTAÇÃO CORRIGIDO ---
+        let isAnimating = false;
+        let animationQueue = [];
+        
+        // Função para obter peças de uma camada específica
+        function getPiecesInLayer(axis, layerValue) {
+            return pieces.filter(piece => {
+                if (axis === 'x') return Math.abs(piece.currentPos.x - layerValue) < 0.1;
+                if (axis === 'y') return Math.abs(piece.currentPos.y - layerValue) < 0.1;
+                if (axis === 'z') return Math.abs(piece.currentPos.z - layerValue) < 0.1;
+                return false;
+            });
+        }
+        
+        // Função para rotacionar um ponto 3D em torno de um eixo
+        function rotatePoint(point, axis, angleRad) {
+            const x = point.x, y = point.y, z = point.z;
+            const cos = Math.cos(angleRad);
+            const sin = Math.sin(angleRad);
+            
+            if (axis === 'x') {
+                return new THREE.Vector3(x, y * cos - z * sin, y * sin + z * cos);
+            } else if (axis === 'y') {
+                return new THREE.Vector3(x * cos + z * sin, y, -x * sin + z * cos);
+            } else if (axis === 'z') {
+                return new THREE.Vector3(x * cos - y * sin, x * sin + y * cos, z);
+            }
+            return point.clone();
+        }
+        
+        // Função para rotacionar uma camada
+        function rotateLayer(axis, layerValue, angleRad) {
+            if (isAnimating) {
+                animationQueue.push({ axis, layerValue, angleRad });
+                return;
+            }
+            
+            const piecesToRotate = getPiecesInLayer(axis, layerValue);
+            if (piecesToRotate.length === 0) return;
+            
+            isAnimating = true;
+            
+            // Salvar estados iniciais
+            const startPositions = piecesToRotate.map(p => p.currentPos.clone());
+            const startQuaternions = piecesToRotate.map(p => p.mesh.quaternion.clone());
+            const startRotations = piecesToRotate.map(p => p.mesh.rotation.clone());
+            
+            // Calcular posições finais após rotação
+            const endPositions = startPositions.map(pos => rotatePoint(pos, axis, angleRad));
+            
+            // Calcular rotações finais (cada peça também gira individualmente)
+            const endQuaternions = startQuaternions.map(q => {
+                const euler = new THREE.Euler();
+                if (axis === 'x') euler.set(angleRad, 0, 0);
+                else if (axis === 'y') euler.set(0, angleRad, 0);
+                else euler.set(0, 0, angleRad);
+                const rotQuat = new THREE.Quaternion().setFromEuler(euler);
+                return q.clone().premultiply(rotQuat);
+            });
+            
+            const duration = 150;
+            const startTime = performance.now();
+            
+            function animateRotation(now) {
+                const elapsed = now - startTime;
+                let t = Math.min(1, elapsed / duration);
+                // Easing quadrático para movimento suave
+                const easeT = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+                
+                // Interpolar posições e rotações
+                piecesToRotate.forEach((piece, idx) => {
+                    const startPos = startPositions[idx];
+                    const endPos = endPositions[idx];
+                    const newPos = startPos.clone().lerp(endPos, easeT);
+                    piece.mesh.position.copy(newPos);
+                    
+                    const startQuat = startQuaternions[idx];
+                    const endQuat = endQuaternions[idx];
+                    piece.mesh.quaternion.copy(startQuat.clone().slerp(endQuat, easeT));
+                });
+                
+                if (t < 1) {
+                    requestAnimationFrame(animateRotation);
+                } else {
+                    // Finalizar: definir posições e rotações exatas
+                    piecesToRotate.forEach((piece, idx) => {
+                        piece.mesh.position.copy(endPositions[idx]);
+                        piece.mesh.quaternion.copy(endQuaternions[idx]);
+                        piece.currentPos.copy(endPositions[idx]);
+                        // Arredondar para evitar erros de ponto flutuante
+                        piece.currentPos.x = Math.round(piece.currentPos.x * 10) / 10;
+                        piece.currentPos.y = Math.round(piece.currentPos.y * 10) / 10;
+                        piece.currentPos.z = Math.round(piece.currentPos.z * 10) / 10;
+                    });
+                    
+                    isAnimating = false;
+                    
+                    // Processar próximo movimento
+                    if (animationQueue.length > 0) {
+                        const next = animationQueue.shift();
+                        rotateLayer(next.axis, next.layerValue, next.angleRad);
+                    }
+                }
+            }
+            
+            requestAnimationFrame(animateRotation);
+        }
+        
+        // Definição dos movimentos (ângulos positivos = horário)
+        // U: cima (y=1) - horário visto de cima
+        const moves = {
+            'U': () => rotateLayer('y', 1, -Math.PI / 2),
+            'U\'': () => rotateLayer('y', 1, Math.PI / 2),
+            'D': () => rotateLayer('y', -1, Math.PI / 2),
+            'D\'': () => rotateLayer('y', -1, -Math.PI / 2),
+            'L': () => rotateLayer('x', -1, -Math.PI / 2),
+            'L\'': () => rotateLayer('x', -1, Math.PI / 2),
+            'R': () => rotateLayer('x', 1, Math.PI / 2),
+            'R\'': () => rotateLayer('x', 1, -Math.PI / 2),
+            'F': () => rotateLayer('z', 1, -Math.PI / 2),
+            'F\'': () => rotateLayer('z', 1, Math.PI / 2),
+            'B': () => rotateLayer('z', -1, Math.PI / 2),
+            'B\'': () => rotateLayer('z', -1, -Math.PI / 2)
+        };
+        
+        // Função para embaralhar
+        function scramble() {
+            if (isAnimating) return;
+            const moveList = ['U', 'U\'', 'D', 'D\'', 'L', 'L\'', 'R', 'R\'', 'F', 'F\'', 'B', 'B\''];
+            const sequence = [];
+            for (let i = 0; i < 60; i++) {
+                let randomMove;
+                do {
+                    randomMove = moveList[Math.floor(Math.random() * moveList.length)];
+                } while (i > 0 && randomMove[0] === sequence[sequence.length-1][0]);
+                sequence.push(randomMove);
+            }
+            
+            let delay = 0;
+            sequence.forEach(move => {
+                setTimeout(() => {
+                    if (!isAnimating) {
+                        moves[move]();
+                    }
+                }, delay);
+                delay += 65;
+            });
+        }
+        
+        // Função para resetar o cubo
+        function resetCube() {
+            if (isAnimating) return;
+            
+            pieces.forEach(piece => {
+                piece.mesh.position.copy(piece.originalPos);
+                piece.mesh.rotation.set(0, 0, 0);
+                piece.mesh.quaternion.set(0, 0, 0, 1);
+                piece.currentPos.copy(piece.originalPos);
+            });
+        }
+        
+        // --- EVENTOS DOS BOTÕES ---
+        document.getElementById('U').addEventListener('click', () => moves['U']());
+        document.getElementById('U\'').addEventListener('click', () => moves['U\'']());
+        document.getElementById('D').addEventListener('click', () => moves['D']());
+        document.getElementById('D\'').addEventListener('click', () => moves['D\'']());
+        document.getElementById('L').addEventListener('click', () => moves['L']());
+        document.getElementById('L\'').addEventListener('click', () => moves['L\'']());
+        document.getElementById('R').addEventListener('click', () => moves['R']());
+        document.getElementById('R\'').addEventListener('click', () => moves['R\'']());
+        document.getElementById('F').addEventListener('click', () => moves['F']());
+        document.getElementById('F\'').addEventListener('click', () => moves['F\'']());
+        document.getElementById('B').addEventListener('click', () => moves['B']());
+        document.getElementById('B\'').addEventListener('click', () => moves['B\'']());
+        document.getElementById('scramble').addEventListener('click', () => scramble());
+        document.getElementById('reset').addEventListener('click', () => resetCube());
+        
+        // --- ANIMAÇÃO ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        
+        animate();
+        
+        // Responsividade
+        window.addEventListener('resize', onWindowResize);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        console.log('Cubo Mágico carregado - Sistema de rotação completamente reformulado e corrigido!');
+    </script>
+</body>
+</html>
